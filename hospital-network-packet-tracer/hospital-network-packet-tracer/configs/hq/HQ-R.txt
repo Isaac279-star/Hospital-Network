@@ -1,0 +1,132 @@
+version 15.1
+no service timestamps log datetime msec
+no service timestamps debug datetime msec
+service password-encryption
+!
+hostname HQ-R
+!
+enable secret 5 <REDACTED>
+!
+no ip cef
+no ipv6 cef
+!
+username admin privilege 15 secret 5 <REDACTED>
+!
+license udi pid CISCO2911/K9 sn FTX1524W5XG-
+license boot module c2900 technology-package securityk9
+!
+crypto isakmp policy 10
+ encr aes 256
+ authentication pre-share
+ group 5
+!
+crypto isakmp key <REDACTED> address 192.168.102.82
+!
+crypto ipsec transform-set HQ-BR-SET esp-aes 256 esp-sha-hmac
+!
+crypto map HQ-BR-MAP 10 ipsec-isakmp 
+ set peer 192.168.102.82
+ set transform-set HQ-BR-SET 
+ match address 110
+!
+ip ssh version 2
+no ip domain-lookup
+ip domain-name mhs.local
+!
+spanning-tree mode pvst
+!
+interface GigabitEthernet0/0
+ ip address 192.168.102.65 255.255.255.252
+ ip nat inside
+ ip access-group HQ-GUEST-FILTER in
+ duplex auto
+ speed auto
+!
+interface GigabitEthernet0/1
+ ip address 192.168.102.69 255.255.255.252
+ ip nat inside
+ ip access-group HQ-GUEST-FILTER in
+ duplex auto
+ speed auto
+!
+interface GigabitEthernet0/2
+ ip address 192.168.102.49 255.255.255.240
+ ip nat inside
+ duplex auto
+ speed auto
+!
+interface Serial0/0/0
+ ip address 195.136.17.1 255.255.255.252
+ ip nat outside
+!
+interface Serial0/0/1
+ ip address 192.168.102.81 255.255.255.252
+ crypto map HQ-BR-MAP
+!
+interface Serial0/1/0
+ no ip address
+ clock rate 2000000
+ shutdown
+!
+interface Serial0/1/1
+ ip address 195.136.17.5 255.255.255.252
+ ip nat outside
+!
+interface Vlan1
+ no ip address
+ shutdown
+!
+router ospf 10
+ log-adjacency-changes
+ network 192.168.102.64 0.0.0.3 area 0
+ network 192.168.102.68 0.0.0.3 area 0
+ network 192.168.102.80 0.0.0.3 area 0
+ network 192.168.102.48 0.0.0.15 area 0
+ default-information originate
+!
+ip nat inside source list 1 interface Serial0/0/0 overload
+ip classless
+ip route 0.0.0.0 0.0.0.0 195.136.17.2 
+ip route 0.0.0.0 0.0.0.0 195.136.17.6 10
+!
+ip flow-export version 9
+!
+access-list 1 permit 192.168.100.0 0.0.0.63
+access-list 1 permit 192.168.100.64 0.0.0.63
+access-list 1 permit 192.168.100.128 0.0.0.63
+access-list 1 permit 192.168.100.192 0.0.0.63
+access-list 1 permit 192.168.101.0 0.0.0.63
+access-list 1 permit 192.168.101.64 0.0.0.63
+access-list 10 remark SSH allowed from IT VLAN only
+access-list 10 permit 192.168.100.192 0.0.0.63
+access-list 10 deny any
+access-list 110 permit ip 192.168.100.0 0.0.0.255 192.168.101.128 0.0.0.127
+access-list 110 permit ip 192.168.100.0 0.0.0.255 192.168.102.0 0.0.0.63
+access-list 110 permit ip 192.168.101.0 0.0.0.127 192.168.101.128 0.0.0.127
+access-list 110 permit ip 192.168.101.0 0.0.0.127 192.168.102.0 0.0.0.63
+access-list 110 permit ip 192.168.102.48 0.0.0.15 192.168.101.128 0.0.0.127
+access-list 110 permit ip 192.168.102.48 0.0.0.15 192.168.102.0 0.0.0.63
+ip access-list extended HQ-GUEST-FILTER
+ remark Guests: DHCP, DNS, web server and Internet only
+ permit udp any any eq bootps
+ permit udp 192.168.101.64 0.0.0.63 host 192.168.102.50 eq domain
+ permit tcp 192.168.101.64 0.0.0.63 host 192.168.102.53 eq www
+ permit tcp 192.168.101.64 0.0.0.63 host 192.168.102.53 eq 443
+ deny ip 192.168.101.64 0.0.0.63 192.168.0.0 0.0.255.255
+ permit ip any any
+!
+banner motd #Authorized access only - Melbourne Health Services#
+!
+line con 0
+ exec-timeout 5 0
+ password 7 <REDACTED>
+ login
+!
+line aux 0
+!
+line vty 0 4
+ access-class 10 in
+ login local
+ transport input ssh
+!
+end

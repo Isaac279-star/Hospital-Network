@@ -1,0 +1,170 @@
+version 12.2(37)SE1
+no service timestamps log datetime msec
+no service timestamps debug datetime msec
+service password-encryption
+!
+hostname HQ-Multilayer-S2
+!
+no profinet
+enable secret 5 <REDACTED>
+!
+ip routing
+!
+username admin privilege 15 secret 5 <REDACTED>
+!
+ip ssh version 2
+no ip domain-lookup
+ip domain-name mhs.local
+!
+spanning-tree mode pvst
+spanning-tree vlan 10,20,30,40,50,60 priority 28672
+!
+interface FastEthernet0/1
+!
+interface FastEthernet0/2
+!
+interface FastEthernet0/3
+!
+interface FastEthernet0/4
+!
+interface FastEthernet0/5
+!
+interface FastEthernet0/6
+!
+interface FastEthernet0/7
+!
+interface FastEthernet0/8
+!
+interface FastEthernet0/9
+!
+interface FastEthernet0/10
+!
+interface FastEthernet0/11
+!
+interface FastEthernet0/12
+!
+interface FastEthernet0/13
+!
+interface FastEthernet0/14
+!
+interface FastEthernet0/15
+!
+interface FastEthernet0/16
+!
+interface FastEthernet0/17
+!
+interface FastEthernet0/18
+!
+interface FastEthernet0/19
+!
+interface FastEthernet0/20
+!
+interface FastEthernet0/21
+!
+interface FastEthernet0/22
+!
+interface FastEthernet0/23
+!
+interface FastEthernet0/24
+!
+interface GigabitEthernet0/1
+ no switchport
+ ip address 192.168.102.70 255.255.255.252
+ duplex auto
+ speed auto
+!
+interface GigabitEthernet0/2
+!
+interface Vlan1
+ no ip address
+!
+interface Vlan10
+ mac-address 0001.c9e6.0601
+ ip address 192.168.100.3 255.255.255.192
+ ip helper-address 192.168.102.52
+ standby 10 ip 192.168.100.1
+ standby 10 preempt
+!
+interface Vlan20
+ mac-address 0001.c9e6.0602
+ ip address 192.168.100.67 255.255.255.192
+ ip helper-address 192.168.102.52
+ standby 20 ip 192.168.100.65
+ standby 20 preempt
+!
+interface Vlan30
+ mac-address 0001.c9e6.0603
+ ip address 192.168.100.131 255.255.255.192
+ ip helper-address 192.168.102.52
+ standby 30 ip 192.168.100.129
+ standby 30 preempt
+!
+interface Vlan40
+ mac-address 0001.c9e6.0604
+ ip address 192.168.100.195 255.255.255.192
+ ip helper-address 192.168.102.52
+ standby 40 ip 192.168.100.193
+ standby 40 preempt
+!
+interface Vlan50
+ mac-address 0001.c9e6.0605
+ ip address 192.168.101.3 255.255.255.192
+ ip helper-address 192.168.102.52
+ standby 50 ip 192.168.101.1
+ standby 50 preempt
+!
+interface Vlan60
+ mac-address 0001.c9e6.0606
+ ip address 192.168.101.67 255.255.255.192
+ ip helper-address 192.168.102.52
+ ip access-group GUEST-POLICY in
+ standby 60 ip 192.168.101.65
+ standby 60 preempt
+!
+router ospf 10
+ log-adjacency-changes
+ passive-interface Vlan60
+ network 192.168.100.0 0.0.0.63 area 0
+ network 192.168.100.64 0.0.0.63 area 0
+ network 192.168.100.192 0.0.0.63 area 0
+ network 192.168.100.128 0.0.0.63 area 0
+ network 192.168.101.0 0.0.0.63 area 0
+ network 192.168.101.64 0.0.0.63 area 0
+ network 192.168.102.68 0.0.0.3 area 0
+!
+ip classless
+ip route 0.0.0.0 0.0.0.0 192.168.102.69 
+!
+ip flow-export version 9
+!
+access-list 10 remark SSH allowed from IT VLAN only
+access-list 10 permit 192.168.100.192 0.0.0.63
+access-list 10 deny any
+ip access-list extended GUEST-POLICY
+ remark Guests: DHCP, DNS, web server and Internet only
+ permit udp any any eq bootps
+ permit udp any host 192.168.102.50 eq domain
+ permit tcp any host 192.168.102.53 eq www
+ permit tcp any host 192.168.102.53 eq 443
+ deny ip any 192.168.0.0 0.0.255.255
+ permit ip any any
+!
+banner motd #Authorized access only - Melbourne Health Services#
+!
+line con 0
+ exec-timeout 5 0
+ password 7 <REDACTED>
+ login
+!
+line aux 0
+!
+line vty 0 4
+ access-class 10 in
+ login local
+ transport input ssh
+line vty 5 15
+ access-class 10 in
+ login local
+ transport input ssh
+!
+end
